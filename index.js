@@ -7,7 +7,6 @@ import {
 } from 'react-native';
 
 const RNVoipPushNotificationManager = NativeModules.RNVoipPushNotificationManager;
-
 const eventEmitter = new NativeEventEmitter(RNVoipPushNotificationManager);
 const _eventHandlers = new Map();
 

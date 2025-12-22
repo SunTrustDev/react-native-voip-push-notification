@@ -1,9 +1,10 @@
 {
   "name": "react-native-voip-push-notification",
-  "version": "3.3.3",
+  "version": "3.3.3-expo54.0",
   "description": "Ios PushKit for VoIP push notification on react-native",
   "main": "index.js",
-  "typings": "./index.d.ts",
+  "types": "index.d.ts",
+  "react-native": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1"
   },
@@ -17,7 +18,23 @@
     "url": "https://github.com/react-native-webrtc/react-native-voip-push-notification/issues"
   },
   "homepage": "https://github.com/react-native-webrtc/react-native-voip-push-notification#readme",
+  "keywords": [
+    "react-native",
+    "voip",
+    "pushkit",
+    "ios",
+    "expo",
+    "expo-plugin"
+  ],
   "peerDependencies": {
-    "react-native": ">=0.60.0"
+    "react-native": ">=0.71.0"
+  },
+  "devDependencies": {
+    "@expo/config-plugins": "^9.0.0"
+  },
+  "expo": {
+    "autolinking": {
+      "nativeModulesDir": "."
+    }
   }
 }

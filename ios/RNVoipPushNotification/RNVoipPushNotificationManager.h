@@ -2,7 +2,7 @@
 //  RNVoipPushNotificationManager.h
 //  RNVoipPushNotification
 //
-//  Copyright 2016-2020 The react-native-voip-push-notification Contributors
+//  Copyright 2016-2024 The react-native-voip-push-notification Contributors
 //  see: https://github.com/react-native-webrtc/react-native-voip-push-notification/graphs/contributors
 //  SPDX-License-Identifier: ISC, MIT
 //
