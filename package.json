@@ -1,6 +1,6 @@
 {
   "name": "react-native-voip-push-notification",
-  "version": "3.3.3-expo54.0",
+  "version": "3.3.3-expo55.0",
   "description": "Ios PushKit for VoIP push notification on react-native",
   "main": "index.js",
   "types": "index.d.ts",
@@ -27,10 +27,20 @@
     "expo-plugin"
   ],
   "peerDependencies": {
-    "react-native": ">=0.71.0"
+    "react-native": ">=0.83.0"
   },
   "devDependencies": {
-    "@expo/config-plugins": "^9.0.0"
+    "@expo/config-plugins": "^55.0.0"
+  },
+  "codegenConfig": {
+    "name": "RNVoipPushNotificationSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "ios": {
+      "modulesProvider": {
+        "RNVoipPushNotificationManager": "RNVoipPushNotificationManager"
+      }
+    }
   },
   "expo": {
     "autolinking": {

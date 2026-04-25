@@ -1,19 +1,69 @@
 'use strict';
 
 import {
+    TurboModuleRegistry,
     NativeModules,
     NativeEventEmitter,
     Platform,
 } from 'react-native';
 
-const RNVoipPushNotificationManager = NativeModules.RNVoipPushNotificationManager;
-const eventEmitter = new NativeEventEmitter(RNVoipPushNotificationManager);
+const RNVoipPushNotificationManager =
+    TurboModuleRegistry.get('RNVoipPushNotificationManager') ||
+    NativeModules.RNVoipPushNotificationManager;
+const eventEmitter = new NativeEventEmitter(RNVoipPushNotificationManager || undefined);
 const _eventHandlers = new Map();
 
 // --- native unique event names
 const RNVoipPushRemoteNotificationsRegisteredEvent = "RNVoipPushRemoteNotificationsRegisteredEvent"; // --- 'register'
 const RNVoipPushRemoteNotificationReceivedEvent = "RNVoipPushRemoteNotificationReceivedEvent"; // --- 'notification'
 const RNVoipPushDidLoadWithEvents = "RNVoipPushDidLoadWithEvents"; // --- 'didLoadWithEvents'
+
+const TURBO_EVENT_METHODS = {
+    register: 'onRemoteNotificationsRegistered',
+    notification: 'onRemoteNotificationReceived',
+    didLoadWithEvents: 'onDidLoadWithEvents',
+};
+
+function createSubscription(type, handler) {
+    const turboMethodName = TURBO_EVENT_METHODS[type];
+    const turboMethod = turboMethodName && RNVoipPushNotificationManager && RNVoipPushNotificationManager[turboMethodName];
+    if (typeof turboMethod === 'function') {
+        return turboMethod(handler);
+    }
+
+    if (!RNVoipPushNotificationManager) {
+        return null;
+    }
+
+    if (type === 'notification') {
+        return eventEmitter.addListener(
+            RNVoipPushRemoteNotificationReceivedEvent,
+            (notificationPayload) => {
+                handler(notificationPayload);
+            }
+        );
+    }
+
+    if (type === 'register') {
+        return eventEmitter.addListener(
+            RNVoipPushRemoteNotificationsRegisteredEvent,
+            (deviceToken) => {
+                handler(deviceToken);
+            }
+        );
+    }
+
+    if (type === 'didLoadWithEvents') {
+        return eventEmitter.addListener(
+            RNVoipPushDidLoadWithEvents,
+            (events) => {
+                handler(events);
+            }
+        );
+    }
+
+    return null;
+}
 
 export default class RNVoipPushNotification {
 
@@ -40,31 +90,8 @@ export default class RNVoipPushNotification {
      * - `didLoadWithEvents`: Fired when the user have initially subscribed any listener and has cached events already.
      */
     static addEventListener(type, handler) {
-        let listener;
-        if (type === 'notification') {
-            listener = eventEmitter.addListener(
-                RNVoipPushRemoteNotificationReceivedEvent,
-                (notificationPayload) => {
-                    handler(notificationPayload);
-                }
-            );
-        } else if (type === 'register') {
-            listener = eventEmitter.addListener(
-                RNVoipPushRemoteNotificationsRegisteredEvent,
-                (deviceToken) => {
-                    handler(deviceToken);
-                }
-            );
-        } else if (type === 'didLoadWithEvents') {
-            listener = eventEmitter.addListener(
-                RNVoipPushDidLoadWithEvents,
-                (events) => {
-                    handler(events);
-                }
-            );
-        } else {
-            return;
-        }
+        const listener = createSubscription(type, handler);
+        if (!listener) return;
 
         // --- we only support one listener at a time, remove to prevent leak
         RNVoipPushNotification.removeEventListener(type);
@@ -91,6 +118,9 @@ export default class RNVoipPushNotification {
      * @memberof RNVoipPushNotification
      */
     static registerVoipToken() {
+        if (!RNVoipPushNotificationManager) {
+            return;
+        }
         RNVoipPushNotificationManager.registerVoipToken();
     }
 
@@ -106,6 +136,9 @@ export default class RNVoipPushNotification {
      * uuid:
      */
     static onVoipNotificationCompleted(uuid) {
+        if (!RNVoipPushNotificationManager) {
+            return;
+        }
         RNVoipPushNotificationManager.onVoipNotificationCompleted(uuid);
     }
 

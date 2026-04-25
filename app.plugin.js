@@ -13,7 +13,7 @@ const {
  * @param {string} props.mode - 'development' or 'production' (default: 'development')
  */
 const withVoipPushNotification = (config, props = {}) => {
-  const mode = props.mode || 'development';
+  const mode = props.mode === 'production' ? 'production' : 'development';
 
   // Add VoIP background mode to Info.plist
   config = withInfoPlist(config, (config) => {
@@ -34,15 +34,19 @@ const withVoipPushNotification = (config, props = {}) => {
   });
 
   // Add Push Notifications capability to Xcode project
-  config = withXcodeProject(config, async (config) => {
+  config = withXcodeProject(config, (config) => {
     const xcodeProject = config.modResults;
     const targetUuid = xcodeProject.getFirstTarget()?.uuid;
     
     if (targetUuid) {
-      xcodeProject.addTargetAttribute('SystemCapabilities', {
-        'com.apple.Push': { enabled: 1 },
-        'com.apple.BackgroundModes': { enabled: 1 },
-      }, targetUuid);
+      xcodeProject.addTargetAttribute(
+        'SystemCapabilities',
+        {
+          'com.apple.Push': { enabled: 1 },
+          'com.apple.BackgroundModes': { enabled: 1 },
+        },
+        targetUuid
+      );
     }
 
     return config;

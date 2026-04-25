@@ -1,4 +1,4 @@
-import type { TurboModule } from 'react-native';
+import type { TurboModule, CodegenTypes } from 'react-native';
 import { TurboModuleRegistry } from 'react-native';
 
 /**
@@ -18,13 +18,24 @@ export interface Spec extends TurboModule {
   onVoipNotificationCompleted(uuid: string): void;
 
   /**
-   * Required for EventEmitter - add listener
+   * TurboModule event emitter for register event.
    */
-  addListener(eventName: string): void;
+  readonly onRemoteNotificationsRegistered: CodegenTypes.EventEmitter<string>;
 
   /**
-   * Required for EventEmitter - remove listeners
+   * TurboModule event emitter for notification event.
    */
+  readonly onRemoteNotificationReceived: CodegenTypes.EventEmitter<CodegenTypes.UnsafeObject>;
+
+  /**
+   * TurboModule event emitter for delayed startup events.
+   */
+  readonly onDidLoadWithEvents: CodegenTypes.EventEmitter<ReadonlyArray<CodegenTypes.UnsafeObject>>;
+
+  /**
+   * Required for compatibility with NativeEventEmitter fallback.
+   */
+  addListener(eventName: string): void;
   removeListeners(count: number): void;
 }
 

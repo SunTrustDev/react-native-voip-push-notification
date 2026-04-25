@@ -1,5 +1,5 @@
 //
-//  RNVoipPushNotificationManager.m
+//  RNVoipPushNotificationManager.mm
 //  RNVoipPushNotification
 //
 //  Copyright 2016-2024 The react-native-voip-push-notification Contributors
@@ -31,12 +31,12 @@ static bool _isVoipRegistered = NO;
 static NSString *_lastVoipToken = @"";
 static NSMutableDictionary<NSString *, RNVoipPushNotificationCompletion> *completionHandlers = nil;
 
--(instancetype) init
+-(instancetype)init
 {
     return [[self class] sharedInstance];
 }
 
--(instancetype) initPrivate
+-(instancetype)initPrivate
 {
     if (self = [super init]) {
         _delayedEvents = [NSMutableArray array];
@@ -44,7 +44,7 @@ static NSMutableDictionary<NSString *, RNVoipPushNotificationCompletion> *comple
     return self;
 }
 
-+(instancetype) sharedInstance
++(instancetype)sharedInstance
 {
     static RNVoipPushNotificationManager *sharedVoipPushManager = nil;
     static dispatch_once_t onceToken;
@@ -85,8 +85,13 @@ static NSMutableDictionary<NSString *, RNVoipPushNotificationCompletion> *comple
 - (void)startObserving
 {
     _hasListeners = YES;
+
     if ([_delayedEvents count] > 0) {
+#ifndef RCT_NEW_ARCH_ENABLED
         [self sendEventWithName:RNVoipPushDidLoadWithEvents body:_delayedEvents];
+#else
+        [self emitOnDidLoadWithEvents:_delayedEvents];
+#endif
     }
 }
 
@@ -95,7 +100,42 @@ static NSMutableDictionary<NSString *, RNVoipPushNotificationCompletion> *comple
     _hasListeners = NO;
 }
 
-- (void)sendEventWithNameWrapper:(NSString *)name body:(id)body {
+- (void)emitTurboEventWithName:(NSString *)name body:(id)body
+{
+#ifdef RCT_NEW_ARCH_ENABLED
+    if ([name isEqualToString:RNVoipPushRemoteNotificationsRegisteredEvent]) {
+        if ([body isKindOfClass:[NSString class]]) {
+            [self emitOnRemoteNotificationsRegistered:(NSString *)body];
+        }
+        return;
+    }
+
+    if ([name isEqualToString:RNVoipPushRemoteNotificationReceivedEvent]) {
+        if ([body isKindOfClass:[NSDictionary class]]) {
+            [self emitOnRemoteNotificationReceived:(NSDictionary *)body];
+        }
+        return;
+    }
+
+    if ([name isEqualToString:RNVoipPushDidLoadWithEvents]) {
+        if ([body isKindOfClass:[NSArray class]]) {
+            [self emitOnDidLoadWithEvents:(NSArray *)body];
+        }
+        return;
+    }
+#else
+    (void)name;
+    (void)body;
+#endif
+}
+
+- (void)sendEventWithNameWrapper:(NSString *)name body:(id)body
+{
+    // New-architecture listeners subscribe to codegen event emitters.
+    [self emitTurboEventWithName:name body:body];
+
+    // Keep legacy event emitter behavior for backward compatibility.
+#ifndef RCT_NEW_ARCH_ENABLED
     if (_hasListeners) {
         [self sendEventWithName:name body:body];
     } else {
@@ -105,6 +145,13 @@ static NSMutableDictionary<NSString *, RNVoipPushNotificationCompletion> *comple
         };
         [_delayedEvents addObject:dictionary];
     }
+#else
+    NSDictionary *dictionary = @{
+        @"name": name,
+        @"data": body
+    };
+    [_delayedEvents addObject:dictionary];
+#endif
 }
 
 + (void)voipRegistration
@@ -138,11 +185,13 @@ static NSMutableDictionary<NSString *, RNVoipPushNotificationCompletion> *comple
     if (voipTokenLength == 0) {
         return;
     }
+
     NSMutableString *hexString = [NSMutableString string];
     const unsigned char *bytes = credentials.token.bytes;
     for (NSUInteger i = 0; i < voipTokenLength; i++) {
         [hexString appendFormat:@"%02x", bytes[i]];
     }
+
     _lastVoipToken = [hexString copy];
     RNVoipPushNotificationManager *voipPushManager = [RNVoipPushNotificationManager sharedInstance];
     [voipPushManager sendEventWithNameWrapper:RNVoipPushRemoteNotificationsRegisteredEvent body:_lastVoipToken];
@@ -157,7 +206,8 @@ static NSMutableDictionary<NSString *, RNVoipPushNotificationCompletion> *comple
     [voipPushManager sendEventWithNameWrapper:RNVoipPushRemoteNotificationReceivedEvent body:payload.dictionaryPayload];
 }
 
-+ (NSMutableDictionary *)completionHandlers {
++ (NSMutableDictionary *)completionHandlers
+{
     if (completionHandlers == nil) {
         completionHandlers = [NSMutableDictionary new];
     }
@@ -180,6 +230,7 @@ RCT_EXPORT_METHOD(registerVoipToken)
     if (RCTRunningInAppExtension()) {
         return;
     }
+
     dispatch_async(dispatch_get_main_queue(), ^{
         [RNVoipPushNotificationManager voipRegistration];
     });
@@ -198,6 +249,7 @@ RCT_EXPORT_METHOD(onVoipNotificationCompleted:(NSString *)uuid)
         });
         return;
     }
+
 #ifdef DEBUG
     RCTLog(@"[RNVoipPushNotificationManager] onVoipNotificationCompleted() not found. uuid = %@", uuid);
 #endif
@@ -205,12 +257,21 @@ RCT_EXPORT_METHOD(onVoipNotificationCompleted:(NSString *)uuid)
 
 RCT_EXPORT_METHOD(addListener:(NSString *)eventName)
 {
-    // Required for RN event emitter
+    // Required for NativeEventEmitter compatibility.
+    (void)eventName;
 }
 
 RCT_EXPORT_METHOD(removeListeners:(double)count)
 {
-    // Required for RN event emitter
+    // Required for NativeEventEmitter compatibility.
+    (void)count;
 }
+
+#ifdef RCT_NEW_ARCH_ENABLED
+- (std::shared_ptr<facebook::react::TurboModule>)getTurboModule:(const facebook::react::ObjCTurboModule::InitParams &)params
+{
+    return std::make_shared<facebook::react::NativeRNVoipPushNotificationSpecJSI>(params);
+}
+#endif
 
 @end

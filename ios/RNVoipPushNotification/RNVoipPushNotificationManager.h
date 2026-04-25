@@ -12,7 +12,12 @@
 #import <React/RCTEventEmitter.h>
 #import <PushKit/PushKit.h>
 
+#ifdef RCT_NEW_ARCH_ENABLED
+#import <RNVoipPushNotificationSpec/RNVoipPushNotificationSpec.h>
+@interface RNVoipPushNotificationManager : NativeRNVoipPushNotificationSpecBase <NativeRNVoipPushNotificationSpec>
+#else
 @interface RNVoipPushNotificationManager : RCTEventEmitter <RCTBridgeModule>
+#endif
 
 typedef void (^RNVoipPushNotificationCompletion)(void);
 
