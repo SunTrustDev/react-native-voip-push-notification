@@ -24,9 +24,9 @@ typedef void (^RNVoipPushNotificationCompletion)(void);
 @property (nonatomic, strong) NSMutableDictionary<NSString *, RNVoipPushNotificationCompletion> *completionHandlers;
 
 + (void)voipRegistration;
-+ (void)didUpdatePushCredentials:(PKPushCredentials *)credentials forType:(NSString *)type;
-+ (void)didReceiveIncomingPushWithPayload:(PKPushPayload *)payload forType:(NSString *)type;
-+ (void)addCompletionHandler:(NSString *)uuid completionHandler:(RNVoipPushNotificationCompletion)completionHandler;
++ (void)didUpdatePushCredentials:(PKPushCredentials *)credentials forType:(NSString *)type NS_SWIFT_NAME(didUpdatePushCredentials(_:forType:));
++ (void)didReceiveIncomingPushWithPayload:(PKPushPayload *)payload forType:(NSString *)type NS_SWIFT_NAME(didReceiveIncomingPush(with:forType:));
++ (void)addCompletionHandler:(NSString *)uuid completionHandler:(RNVoipPushNotificationCompletion)completionHandler NS_SWIFT_NAME(addCompletionHandler(_:completionHandler:));
 + (void)removeCompletionHandler:(NSString *)uuid;
 
 @end

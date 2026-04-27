@@ -170,7 +170,14 @@ static NSMutableDictionary<NSString *, RNVoipPushNotificationCompletion> *comple
         dispatch_queue_t mainQueue = dispatch_get_main_queue();
         dispatch_async(mainQueue, ^{
             PKPushRegistry *voipRegistry = [[PKPushRegistry alloc] initWithQueue:mainQueue];
-            voipRegistry.delegate = (RNVoipPushNotificationManager *)RCTSharedApplication().delegate;
+            id applicationDelegate = RCTSharedApplication().delegate;
+            if (![applicationDelegate conformsToProtocol:@protocol(PKPushRegistryDelegate)]) {
+                _isVoipRegistered = NO;
+                RCTLogError(@"[RNVoipPushNotificationManager] AppDelegate must conform to PKPushRegistryDelegate. Make sure the Expo config plugin is enabled and run expo prebuild again.");
+                return;
+            }
+
+            voipRegistry.delegate = (id<PKPushRegistryDelegate>)applicationDelegate;
             voipRegistry.desiredPushTypes = [NSSet setWithObject:PKPushTypeVoIP];
         });
     }
@@ -187,7 +194,7 @@ static NSMutableDictionary<NSString *, RNVoipPushNotificationCompletion> *comple
     }
 
     NSMutableString *hexString = [NSMutableString string];
-    const unsigned char *bytes = credentials.token.bytes;
+    const unsigned char *bytes = (const unsigned char *)credentials.token.bytes;
     for (NSUInteger i = 0; i < voipTokenLength; i++) {
         [hexString appendFormat:@"%02x", bytes[i]];
     }
